@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Baskets – Goal-based mutual fund investing (prototype)</title>
+<style>
+  :root{
+    --bg:#f6f4ff; --card:#fff; --ink:#1b1740; --muted:#6b6890; --line:#e8e5f7;
+    --brand:#5b45e0; --brand2:#8a6bff; --ok:#12a56b; --warn:#e8870e;
+    --r:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);
+    background:#dcd8f3;min-height:100vh;display:flex;align-items:center;justify-content:center}
+  .phone{width:390px;height:844px;background:var(--bg);border-radius:44px;overflow:hidden;position:relative;
+    box-shadow:0 30px 80px rgba(40,25,120,.35),0 0 0 10px #15122e}
+  @media (max-width:430px){
+    body{background:var(--bg)} .phone{width:100%;height:100vh;height:100dvh;border-radius:0;box-shadow:none}
+  }
+  .status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 28px;font-size:14px;font-weight:600}
+  @media (max-width:430px){.status{display:none}}
+  .screen{position:absolute;inset:44px 0 0 0;display:flex;flex-direction:column;opacity:0;pointer-events:none;
+    transform:translateX(30px);transition:.28s ease}
+  @media (max-width:430px){.screen{inset:0}}
+  .screen.active{opacity:1;pointer-events:auto;transform:none}
+  .screen.back{transform:translateX(-30px)}
+  .body{flex:1;overflow-y:auto;padding:8px 20px 20px}
+  .foot{padding:12px 20px 24px;background:linear-gradient(transparent,var(--bg) 30%)}
+  .topbar{display:flex;align-items:center;gap:12px;padding:6px 20px}
+  .iconbtn{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:18px;cursor:pointer;color:var(--ink)}
+  .progress{flex:1;height:6px;background:var(--line);border-radius:6px;overflow:hidden}
+  .progress i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--brand2));width:0;transition:.3s}
+  h1{font-size:26px;line-height:1.2;margin:10px 0 6px;letter-spacing:-.4px}
+  h2{font-size:22px;line-height:1.25;margin:10px 0 6px}
+  .sub{color:var(--muted);font-size:14.5px;line-height:1.45}
+  .btn{width:100%;padding:16px;border:0;border-radius:16px;font-size:16px;font-weight:600;color:#fff;cursor:pointer;
+    background:linear-gradient(135deg,var(--brand),var(--brand2));box-shadow:0 8px 20px rgba(91,69,224,.3)}
+  .btn:disabled{opacity:.4;box-shadow:none;cursor:not-allowed}
+  .btn.ghost{background:#fff;color:var(--brand);box-shadow:none;border:1px solid var(--line);margin-top:10px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+  .purpose{background:var(--card);border:2px solid transparent;border-radius:var(--r);padding:16px 14px;cursor:pointer;
+    box-shadow:0 2px 10px rgba(60,40,160,.06);text-align:left;transition:.15s}
+  .purpose .emo{font-size:30px;display:block;margin-bottom:8px}
+  .purpose b{display:block;font-size:15px}
+  .purpose span.d{display:block;font-size:12px;color:var(--muted);margin-top:3px;line-height:1.35}
+  .purpose.sel{border-color:var(--brand);background:#f0ecff}
+  .opt{display:flex;align-items:center;gap:12px;width:100%;background:var(--card);border:2px solid transparent;border-radius:16px;
+    padding:15px 16px;margin-top:10px;font-size:15px;text-align:left;cursor:pointer;box-shadow:0 2px 10px rgba(60,40,160,.06);color:var(--ink)}
+  .opt .dot{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);flex:none}
+  .opt.sel{border-color:var(--brand);background:#f0ecff}
+  .opt.sel .dot{border-color:var(--brand);background:radial-gradient(var(--brand) 45%,transparent 50%)}
+  .opt small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+  .pill{display:inline-block;font-size:12px;font-weight:600;padding:4px 10px;border-radius:20px;background:#ece8ff;color:var(--brand)}
+  .hero{background:linear-gradient(135deg,#3d2cb8,#7b5cff);color:#fff;border-radius:24px;padding:22px;margin-top:10px}
+  .hero .sub{color:#d9d2ff}
+  .meter{display:flex;gap:6px;margin:14px 0 4px}
+  .meter i{flex:1;height:8px;border-radius:6px;background:rgba(255,255,255,.28)}
+  .meter i.on{background:#fff}
+  .fund{background:var(--card);border-radius:var(--r);padding:14px;margin-top:12px;box-shadow:0 2px 10px rgba(60,40,160,.06)}
+  .fund .row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .fund b{font-size:15px}
+  .fund .cat{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .w{font-size:20px;font-weight:700;color:var(--brand)}
+  .bar{height:6px;background:var(--line);border-radius:6px;margin:10px 0}
+  .bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--brand),var(--brand2))}
+  .meta{display:flex;gap:14px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+  .meta b{color:var(--ink);font-size:12.5px}
+  .why{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.4}
+  .note{background:#fff6e8;border:1px solid #f6dcae;color:#7a4b05;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.4;margin-top:12px}
+  .stats{display:flex;gap:10px;margin-top:12px}
+  .stat{flex:1;background:var(--card);border-radius:14px;padding:12px;text-align:center}
+  .stat b{display:block;font-size:17px}.stat span{font-size:11.5px;color:var(--muted)}
+  .seg{display:flex;background:#ebe8fa;border-radius:14px;padding:4px;margin-top:14px}
+  .seg button{flex:1;border:0;background:transparent;padding:11px;border-radius:11px;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
+  .seg button.on{background:#fff;color:var(--brand);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  .amt{display:flex;align-items:center;justify-content:center;gap:4px;font-size:44px;font-weight:700;margin:22px 0 8px}
+  .amt input{width:200px;border:0;background:transparent;font:inherit;color:var(--ink);outline:none;text-align:left}
+  .chips{display:flex;gap:8px;justify-content:center}
+  .chips button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:8px 14px;font-size:13px;cursor:pointer;color:var(--ink)}
+  .split{display:flex;justify-content:space-between;font-size:14px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .split:last-child{border:0}
+  .check{width:84px;height:84px;border-radius:50%;background:var(--ok);color:#fff;font-size:44px;display:flex;align-items:center;justify-content:center;margin:40px auto 10px;
+    animation:pop .5s ease}
+  @keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+  .center{text-align:center}
+  .tiny{font-size:11.5px;color:var(--muted);line-height:1.4;margin-top:14px}
+  .card{background:var(--card);border-radius:var(--r);padding:14px 16px;margin-top:12px}
+  .entry{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:var(--card);border:2px solid transparent;border-radius:20px;
+    padding:18px 16px;margin-top:14px;cursor:pointer;box-shadow:0 2px 12px rgba(60,40,160,.08);color:var(--ink)}
+  .entry:active{border-color:var(--brand)}
+  .entry .emo{font-size:34px}.entry b{font-size:16px;display:block}.entry span.d{font-size:13px;color:var(--muted);line-height:1.35;display:block;margin-top:3px}
+  .link{background:none;border:0;color:var(--brand);font-weight:600;font-size:14px;cursor:pointer;padding:10px 0;text-align:left}
+  .field{margin-top:14px}.field label{font-size:12.5px;color:var(--muted);display:block;margin-bottom:5px}
+  .field input{width:100%;padding:13px 14px;font-size:16px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);outline:none}
+  .field input:focus{border-color:var(--brand)}
+  .bigin{display:flex;align-items:center;gap:6px;font-size:40px;font-weight:700;margin:20px 0 4px;border-bottom:2px solid var(--line);padding-bottom:6px}
+  .bigin input{flex:1;min-width:0;border:0;background:transparent;font:inherit;color:var(--ink);outline:none}
+  .words{font-size:14px;color:var(--brand);font-weight:600;min-height:20px;margin-bottom:12px}
+  .res{background:linear-gradient(135deg,#3d2cb8,#7b5cff);color:#fff;border-radius:20px;padding:16px;margin-top:18px}
+  .res .r{display:flex;justify-content:space-between;padding:6px 0;font-size:14px}.res .r b{font-size:17px}
+  .dates{display:flex;gap:10px;margin-top:16px}.dates select{flex:1;padding:15px 12px;font-size:16px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)}
+  .dates select:focus{border-color:var(--brand);outline:none}
+  .err{color:#c0392b;font-size:13px;margin-top:10px;min-height:18px}
+  .seg.s3 button{font-size:12.5px;padding:10px 4px}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="status"><span>9:41</span><span>●●● 5G ▮</span></div>
+
+  <!-- 1. Welcome -->
+  <section class="screen active" id="s-welcome">
+    <div class="body">
+      <div style="font-size:54px;margin-top:30px">🧺</div>
+      <h1 style="font-size:30px">Invest with a purpose, not a guess.</h1>
+      <p class="sub">Choose how you want to start. We'll build a basket of mutual funds that fits your plan and your comfort with risk.</p>
+      <button class="entry" data-go="purpose"><span class="emo">🎯</span><div><b>Save for a goal</b><span class="d">Retirement, vacation, child's education or parking spare cash. Set a target amount and due date.</span></div></button>
+      <button class="entry" id="strategyEntry"><span class="emo">🧺</span><div><b>Choose an investment strategy</b><span class="d">No specific goal. Pick a ready-made basket, from temporary parking to long-term growth.</span></div></button>
+      <button class="link" id="calcHome" style="margin-top:12px">🧮 Open calculators</button>
+    </div>
+  </section>
+
+  <!-- 2. Purpose -->
+  <section class="screen" id="s-purpose">
+    <div class="topbar"><button class="iconbtn" data-go="welcome">‹</button><div class="progress"><i style="width:15%"></i></div></div>
+    <div class="body">
+      <h1>What are you investing for?</h1>
+      <p class="sub">Pick one. You can create more baskets later.</p>
+      <div class="grid" id="purposeGrid"></div>
+    </div>
+    <div class="foot"><button class="btn" id="purposeNext" disabled>Continue</button></div>
+  </section>
+
+  <!-- 1b. Strategies -->
+  <section class="screen" id="s-strategy">
+    <div class="topbar"><button class="iconbtn" data-go="welcome">‹</button><div class="progress"><i style="width:40%"></i></div></div>
+    <div class="body">
+      <h1>Choose an investment strategy</h1>
+      <p class="sub">Ready-made baskets of 4 funds each. Pick the one that matches how long you can invest and how much risk you're comfortable with.</p>
+      <div id="stratList"></div>
+    </div>
+  </section>
+
+  <!-- 2b. Target -->
+  <section class="screen" id="s-target">
+    <div class="topbar"><button class="iconbtn" data-go="purpose">‹</button><div class="progress"><i style="width:30%"></i></div></div>
+    <div class="body">
+      <h1 id="tTitle">How much will you need?</h1>
+      <p class="sub">Your target goal value, in today's rupees or the amount you expect to need.</p>
+      <div class="bigin"><span>₹</span><input id="tAmt" inputmode="numeric" placeholder="0"></div>
+      <div class="words" id="tWords"></div>
+      <div class="chips" id="tChips" style="flex-wrap:wrap;justify-content:flex-start"></div>
+      <button class="link" id="calcFromTarget" style="margin-top:14px">🧮 Not sure? Work it out with a calculator</button>
+    </div>
+    <div class="foot"><button class="btn" id="targetNext" disabled>Continue</button></div>
+  </section>
+
+  <!-- 2c. Calculators -->
+  <section class="screen" id="s-calc">
+    <div class="topbar"><button class="iconbtn" id="calcBack">‹</button><h2 style="margin:0;font-size:20px">Calculators</h2></div>
+    <div class="body">
+      <div class="seg s3" id="calcTabs"></div>
+      <div id="calcFields"></div>
+      <div class="res" id="calcRes"></div>
+      <p class="tiny">Illustrative estimates assuming a constant annual return. Actual returns vary and are not guaranteed.</p>
+    </div>
+    <div class="foot" id="calcFoot" style="display:none"><button class="btn" id="calcUse">Use as my target</button></div>
+  </section>
+
+  <!-- 3. Questions -->
+  <section class="screen" id="s-quiz">
+    <div class="topbar"><button class="iconbtn" id="quizBack">‹</button><div class="progress"><i id="quizBar"></i></div></div>
+    <div class="body">
+      <span class="pill" id="qCount"></span>
+      <h2 id="qText"></h2>
+      <p class="sub" id="qHelp"></p>
+      <div id="qOpts"></div>
+    </div>
+    <div class="foot"><button class="btn" id="quizNext" disabled>Next</button></div>
+  </section>
+
+  <!-- 4. Basket -->
+  <section class="screen" id="s-basket">
+    <div class="topbar"><button class="iconbtn" id="basketBack">‹</button><div class="progress"><i style="width:90%"></i></div></div>
+    <div class="body" id="basketBody"></div>
+    <div class="foot"><button class="btn" data-go="invest">Invest in this basket</button>
+      <button class="btn ghost" id="retake">Retake questions</button></div>
+  </section>
+
+  <!-- 5. Invest -->
+  <section class="screen" id="s-invest">
+    <div class="topbar"><button class="iconbtn" data-go="basket">‹</button><div class="progress"><i style="width:96%"></i></div></div>
+    <div class="body">
+      <h2 id="invTitle">Invest</h2>
+      <div class="seg"><button id="segSip" class="on">Monthly SIP</button><button id="segLump">One-time</button></div>
+      <p class="sub" id="invHint" style="margin-top:10px"></p>
+      <div class="amt"><span>₹</span><input id="amt" inputmode="numeric" value="5000"></div>
+      <div class="chips" id="chips"></div>
+      <div class="card" style="margin-top:22px"><b style="font-size:14px">How it splits</b><div id="splitList" style="margin-top:6px"></div></div>
+      <p class="tiny">Sample data for prototype purposes only. Not investment advice. Mutual fund investments are subject to market risks.</p>
+    </div>
+    <div class="foot"><button class="btn" id="confirm">Confirm &amp; pay</button></div>
+  </section>
+
+  <!-- 6. Done -->
+  <section class="screen" id="s-done">
+    <div class="body center">
+      <div class="check">✓</div>
+      <h1>Your basket is live</h1>
+      <p class="sub" id="doneText"></p>
+    </div>
+    <div class="foot"><button class="btn" id="again">Back to start</button></div>
+  </section>
+</div>
+
+<script>
+/* ---------- Sample data (illustrative only) ---------- */
+const FUNDS = {
+  overnight:{n:"Orbit Overnight Fund",c:"Debt · Overnight",risk:"Low",r:6.3,e:"0.08%",why:"Lends for a single day, so the value barely moves."},
+  liquid:{n:"Orbit Liquid Fund",c:"Debt · Liquid",risk:"Low",r:6.9,e:"0.20%",why:"Short-term money market paper. Usually withdrawable in a day."},
+  ultra:{n:"Orbit Ultra Short Duration",c:"Debt · Ultra Short",risk:"Low to moderate",r:7.2,e:"0.35%",why:"Slightly higher yield for a few months of parking."},
+  money:{n:"Orbit Money Market Fund",c:"Debt · Money Market",risk:"Low to moderate",r:7.4,e:"0.30%",why:"Invests in instruments maturing within a year."},
+  arb:{n:"Orbit Arbitrage Fund",c:"Hybrid · Arbitrage",risk:"Low",r:7.0,e:"0.40%",why:"Equity-like tax treatment with debt-like stability."},
+  short:{n:"Orbit Short Duration Fund",c:"Debt · Short Duration",risk:"Moderate",r:7.7,e:"0.55%",why:"Higher interest income for goals 1–3 years out."},
+  corp:{n:"Orbit Corporate Bond Fund",c:"Debt · Corporate Bond",risk:"Moderate",r:7.9,e:"0.50%",why:"High-rated company bonds give steady returns."},
+  gilt:{n:"Orbit Gilt Fund",c:"Debt · Gilt",risk:"Moderate",r:8.1,e:"0.45%",why:"Government bonds. No default risk, but prices swing with rates."},
+  eqs:{n:"Orbit Equity Savings Fund",c:"Hybrid · Equity Savings",risk:"Moderate",r:9.2,e:"0.70%",why:"Mix of equity, arbitrage and debt to soften falls."},
+  baf:{n:"Orbit Balanced Advantage Fund",c:"Hybrid · Dynamic Allocation",risk:"Moderately high",r:11.0,e:"0.75%",why:"Shifts between equity and debt as markets move."},
+  hybrid:{n:"Orbit Aggressive Hybrid Fund",c:"Hybrid · Aggressive",risk:"High",r:12.8,e:"0.80%",why:"About 65–80% equity, rest in bonds."},
+  nifty:{n:"Orbit Nifty 50 Index Fund",c:"Equity · Index",risk:"High",r:13.1,e:"0.20%",why:"Tracks India's 50 largest companies at very low cost."},
+  flexi:{n:"Orbit Flexi Cap Fund",c:"Equity · Flexi Cap",risk:"High",r:14.6,e:"0.85%",why:"Manager picks across large, mid and small companies."},
+  mid:{n:"Orbit Midcap Fund",c:"Equity · Mid Cap",risk:"Very high",r:16.4,e:"0.90%",why:"Faster-growing mid-sized companies. Bumpy but higher potential."},
+  intl:{n:"Orbit Global Equity FoF",c:"Equity · International",risk:"Very high",r:13.8,e:"0.95%",why:"Adds US and global companies to diversify beyond India."}
+};
+const B = (...p)=>p.map(([id,w])=>({id,w}));
+const PURPOSES = {
+  parking:{emo:"💰",name:"Park funds",desc:"Short-term cash you'll need soon",
+    baskets:{
+      low:B(["overnight",25],["liquid",35],["ultra",20],["money",20]),
+      mid:B(["liquid",30],["ultra",25],["money",25],["arb",20]),
+      high:B(["money",25],["short",25],["arb",30],["eqs",20])}},
+  retire:{emo:"🌅",name:"Retirement",desc:"Build a corpus for later life",
+    baskets:{
+      low:B(["corp",30],["gilt",20],["baf",30],["nifty",20]),
+      mid:B(["nifty",30],["flexi",25],["baf",25],["corp",20]),
+      high:B(["nifty",25],["flexi",30],["mid",25],["intl",20])}},
+  vacation:{emo:"🏝️",name:"Vacation",desc:"Trips and big experiences",
+    baskets:{
+      low:B(["ultra",30],["short",30],["arb",20],["baf",20]),
+      mid:B(["short",25],["baf",30],["hybrid",25],["arb",20]),
+      high:B(["baf",25],["hybrid",25],["nifty",25],["flexi",25])}},
+  edu:{emo:"🎓",name:"Child's education",desc:"School, college and beyond",
+    baskets:{
+      low:B(["short",25],["corp",30],["gilt",20],["baf",25]),
+      mid:B(["corp",20],["baf",30],["nifty",25],["flexi",25]),
+      high:B(["nifty",25],["flexi",30],["mid",20],["intl",25])}}
+};
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const monthsAhead=(mm,yy)=>{const n=new Date();return (yy-n.getFullYear())*12+(mm-n.getMonth());};
+function dueText(){return `by ${MONTHS[st.ans.mm].slice(0,3)} ${st.ans.yy}`;}
+function spanText(){
+  const m=monthsAhead(st.ans.mm,st.ans.yy), y=Math.floor(m/12), r=m%12, out=[];
+  if(y)out.push(y+(y>1?" years":" year")); if(r)out.push(r+(r>1?" months":" month"));
+  return out.join(" ");
+}
+PURPOSES.strategy={emo:"🧺",name:"Strategy",strategy:true};
+const STRATEGIES=[
+  {id:"temp",emo:"💰",name:"Temporary parking",risk:"Conservative",level:"low",horizon:"Up to 1 year",
+   desc:"Keep spare cash safe and earning more than a savings account.",items:B(["overnight",25],["liquid",35],["ultra",20],["money",20])},
+  {id:"steady",emo:"🛡️",name:"Steady income",risk:"Conservative",level:"low",horizon:"1–3 years",
+   desc:"Short-term bonds for stable, predictable returns.",items:B(["ultra",20],["short",30],["corp",30],["gilt",20])},
+  {id:"balanced",emo:"⚖️",name:"Balanced growth",risk:"Balanced",level:"mid",horizon:"3–5 years",
+   desc:"A mix of equity and debt to grow while softening market falls.",items:B(["baf",30],["hybrid",25],["corp",20],["nifty",25])},
+  {id:"long",emo:"🌱",name:"Long-term investing",risk:"Growth",level:"high",horizon:"7+ years",
+   desc:"Mostly equity across index, flexi-cap and global funds.",items:B(["nifty",30],["flexi",30],["baf",20],["intl",20])},
+  {id:"aggr",emo:"🚀",name:"Aggressive growth",risk:"Aggressive",level:"high",horizon:"10+ years",
+   desc:"High-growth equity, including mid caps. Expect bumpy years.",items:B(["flexi",30],["mid",25],["nifty",25],["intl",20])}
+];
+const QUESTIONS = [
+  {key:"h",text:"When is this goal due?",help:"Pick the month and year you'll need the money. The longer you can stay invested, the more risk you can usually afford."},
+  {key:"pri",text:"What matters most for this goal?",help:"",
+    opts:[["Not losing any money",0],["Mostly stable, some growth",1],["A balance of both",2],["Highest growth, even with ups and downs",3]]}
+];
+const LEVELS = {low:{label:"Conservative",n:1},mid:{label:"Balanced",n:2},high:{label:"Growth",n:3}};
+
+/* ---------- State & helpers ---------- */
+const $ = s=>document.querySelector(s);
+const st = {purpose:null,q:0,ans:{},mode:"sip",order:["welcome"]};
+const fmt = n=>"₹"+Math.round(n).toLocaleString("en-IN");
+
+function show(id,back){
+  document.querySelectorAll(".screen").forEach(s=>{
+    s.classList.remove("active");s.classList.toggle("back",!!back&&s.id!=="s-"+id&&false);
+  });
+  $("#s-"+id).classList.add("active");
+  $("#s-"+id+" .body")?.scrollTo(0,0);
+  if(id==="basket")renderBasket();
+  if(id==="invest"){initAmt();renderInvest();}
+}
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]"); if(g) show(g.dataset.go);});
+
+/* ---------- Math ---------- */
+const dueYears=v=>Math.round(v*12)/12;
+const sipFV=(p,r,y)=>{const i=r/1200,n=Math.round(y*12);return p*((Math.pow(1+i,n)-1)/i)*(1+i);};
+const sipNeeded=(t,r,y)=>t/sipFV(1,r,y);
+const lumpFV=(p,r,y)=>p*Math.pow(1+r/100,y);
+const lumpNeeded=(t,r,y)=>t/Math.pow(1+r/100,y);
+function inWords(n){
+  if(!n)return "";
+  if(n>=1e7)return "₹"+(n/1e7).toFixed(2).replace(/\.?0+$/,"")+" crore";
+  if(n>=1e5)return "₹"+(n/1e5).toFixed(2).replace(/\.?0+$/,"")+" lakh";
+  return fmt(n);
+}
+
+/* ---------- Target ---------- */
+const tChips=[100000,500000,1000000,2500000,5000000,10000000];
+$("#tChips").innerHTML=tChips.map(c=>`<button data-v="${c}">${inWords(c)}</button>`).join("");
+$("#tChips").querySelectorAll("button").forEach(b=>b.onclick=()=>{$("#tAmt").value=b.dataset.v;syncTarget();});
+function syncTarget(){
+  const v=parseInt(($("#tAmt").value||"").replace(/\D/g,""))||0;
+  st.target=v>=10000?v:null;
+  $("#tWords").textContent=v?inWords(v):"";
+  $("#targetNext").disabled=!st.target;
+  if(st.purpose)$("#tTitle").textContent=`How much will you need for ${PURPOSES[st.purpose].name.toLowerCase()}?`;
+}
+$("#tAmt").oninput=syncTarget;
+$("#targetNext").onclick=()=>{st.q=0;renderQ();show("quiz");};
+$("#calcFromTarget").onclick=()=>openCalc("target");
+$("#calcHome").onclick=()=>openCalc("welcome");
+
+/* ---------- Calculators ---------- */
+const CALCS=[
+  {name:"Goal planner",fields:[["t","Target amount (₹)"],["y","Years to goal"],["r","Expected return (% a year)"]],
+   out:v=>[["Monthly SIP needed",fmt(sipNeeded(v.t,v.r,v.y))],["Or one-time today",fmt(lumpNeeded(v.t,v.r,v.y))]]},
+  {name:"SIP growth",fields:[["p","Monthly SIP (₹)"],["y","Years"],["r","Expected return (% a year)"]],
+   out:v=>{const fv=sipFV(v.p,v.r,v.y),inv=v.p*Math.round(v.y*12);return [["You invest",fmt(inv)],["Estimated gains",fmt(fv-inv)],["Estimated value",fmt(fv)]];}},
+  {name:"Lumpsum growth",fields:[["p","Amount invested (₹)"],["y","Years"],["r","Expected return (% a year)"]],
+   out:v=>{const fv=lumpFV(v.p,v.r,v.y);return [["You invest",fmt(v.p)],["Estimated gains",fmt(fv-v.p)],["Estimated value",fmt(fv)]];}}
+];
+const calc={tab:0,from:"welcome",vals:[{t:1000000,y:5,r:10},{p:5000,y:10,r:12},{p:100000,y:10,r:12}]};
+function openCalc(from){
+  calc.from=from; calc.tab=0;
+  const v=calc.vals[0];
+  if(st.target)v.t=st.target;
+  if(st.ans&&st.ans.h!==undefined)v.y=+dueYears(st.ans.h).toFixed(1);
+  if(st.plan)v.r=+st.plan.ret.toFixed(1);
+  renderCalc(); show("calc");
+}
+function renderCalc(){
+  const c=CALCS[calc.tab], v=calc.vals[calc.tab];
+  $("#calcTabs").innerHTML=CALCS.map((x,i)=>`<button class="${i===calc.tab?"on":""}" data-i="${i}">${x.name}</button>`).join("");
+  $("#calcTabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{calc.tab=+b.dataset.i;renderCalc();});
+  $("#calcFields").innerHTML=c.fields.map(([k,l])=>`<div class="field"><label>${l}</label><input data-k="${k}" inputmode="decimal" value="${v[k]}"></div>`).join("");
+  $("#calcFields").querySelectorAll("input").forEach(i=>i.oninput=()=>{v[i.dataset.k]=parseFloat(i.value)||0;calcOut();});
+  $("#calcFoot").style.display=(calc.tab===0&&calc.from==="target")?"block":"none";
+  calcOut();
+}
+function calcOut(){
+  const c=CALCS[calc.tab], v=calc.vals[calc.tab];
+  $("#calcRes").innerHTML=(v.y>0&&v.r>0)?c.out(v).map(([l,x])=>`<div class="r"><span>${l}</span><b>${x}</b></div>`).join(""):`<div class="r"><span>Enter years and a return above 0</span></div>`;
+}
+$("#calcBack").onclick=()=>show(calc.from);
+$("#calcUse").onclick=()=>{ $("#tAmt").value=Math.round(calc.vals[0].t); syncTarget(); show("target"); };
+
+/* ---------- Purpose ---------- */
+const grid=$("#purposeGrid");
+Object.entries(PURPOSES).filter(([k,p])=>!p.strategy).forEach(([k,p])=>{
+  const b=document.createElement("button");b.className="purpose";
+  b.innerHTML=`<span class="emo">${p.emo}</span><b>${p.name}</b><span class="d">${p.desc}</span>`;
+  b.onclick=()=>{st.purpose=k;grid.querySelectorAll(".purpose").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");$("#purposeNext").disabled=false;};
+  grid.appendChild(b);
+});
+$("#purposeNext").onclick=()=>{st.strat=null;st.q=0;st.ans={};st.target=null;$("#tAmt").value="";syncTarget();show("target");};
+$("#strategyEntry").onclick=()=>{renderStrategies();show("strategy");};
+function renderStrategies(){
+  $("#stratList").innerHTML=STRATEGIES.map((x,i)=>`<button class="entry" data-i="${i}" style="align-items:flex-start"><span class="emo">${x.emo}</span>
+    <div style="flex:1"><div style="display:flex;justify-content:space-between;gap:8px"><b>${x.name}</b><span class="pill">${x.risk}</span></div>
+    <span class="d">${x.desc}</span>
+    <span class="d" style="margin-top:8px">📅 ${x.horizon} · ~${blended(x.items).toFixed(1)}% est. return · ${x.items.length} funds</span></div></button>`).join("");
+  $("#stratList").querySelectorAll(".entry").forEach(b=>b.onclick=()=>{
+    const x=STRATEGIES[+b.dataset.i];
+    st.strat=x;st.purpose="strategy";st.ans={};st.target=null;st.plan=null;
+    PURPOSES.strategy.emo=x.emo;PURPOSES.strategy.name=x.name;
+    show("basket");
+  });
+}
+
+/* ---------- Quiz ---------- */
+function renderQ(){
+  const q=QUESTIONS[st.q], p=PURPOSES[st.purpose];
+  $("#qCount").textContent=`Question ${st.q+1} of ${QUESTIONS.length} · ${p.emo} ${p.name}`;
+  $("#qText").textContent=q.text; $("#qHelp").textContent=q.help;
+  $("#quizBar").style.width=(15+(st.q/QUESTIONS.length)*70)+"%";
+  const box=$("#qOpts");box.innerHTML="";
+  if(q.key==="h"){
+    const now=new Date(), y0=now.getFullYear();
+    box.innerHTML=`<div class="dates"><select id="selM"><option value="">Month</option>${MONTHS.map((m,i)=>`<option value="${i}">${m}</option>`).join("")}</select>
+      <select id="selY"><option value="">Year</option>${Array.from({length:41},(_,i)=>`<option>${y0+i}</option>`).join("")}</select></div><div class="err" id="dateErr"></div>`;
+    const m=$("#selM"),y=$("#selY");
+    if(st.ans.mm!==undefined){m.value=st.ans.mm;y.value=st.ans.yy;}
+    const upd=()=>{
+      delete st.ans.h; $("#dateErr").textContent="";
+      if(m.value!==""&&y.value!==""){
+        const mm=+m.value,yy=+y.value,n=monthsAhead(mm,yy);
+        if(n<1){$("#dateErr").textContent="Pick a month in the future.";}
+        else{st.ans.mm=mm;st.ans.yy=yy;st.ans.h=n/12;}
+      }
+      $("#quizNext").disabled=st.ans.h===undefined;
+    };
+    m.onchange=y.onchange=upd; upd();
+    return finishQ();
+  }
+  q.opts.forEach(([label,val])=>{
+    const b=document.createElement("button");b.className="opt"+(st.ans[q.key]===val?" sel":"");
+    b.innerHTML=`<span class="dot"></span><span>${label}</span>`;
+    b.onclick=()=>{st.ans[q.key]=val;box.querySelectorAll(".opt").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");$("#quizNext").disabled=false;};
+    box.appendChild(b);
+  });
+  $("#quizNext").disabled=st.ans[q.key]===undefined;
+  finishQ();
+}
+function finishQ(){$("#quizNext").textContent=st.q===QUESTIONS.length-1?"See my basket":"Next";}
+$("#quizNext").onclick=()=>{ if(st.q<QUESTIONS.length-1){st.q++;renderQ();} else show("basket"); };
+$("#quizBack").onclick=()=>{ if(st.q>0){st.q--;renderQ();} else show("target"); };
+$("#retake").onclick=()=>{ if(st.strat){show("strategy");return;} st.q=0;st.ans={};renderQ();show("quiz");};
+$("#basketBack").onclick=()=>{ if(st.strat){show("strategy");return;} st.q=QUESTIONS.length-1;renderQ();show("quiz");};
+
+/* ---------- Risk profile ---------- */
+function profile(){
+  const a=st.ans, score=a.pri;                            // 0-3
+  let level=score===0?"low":score<=2?"mid":"high";
+  let cap=a.h<1?"low":a.h<3?"mid":"high";                 // horizon cap
+  const rank={low:1,mid:2,high:3};
+  let capped=false;
+  if(rank[level]>rank[cap]){level=cap;capped=true;}
+  return {level,capped,score,cap};
+}
+function blended(items){return items.reduce((s,{id,w})=>s+FUNDS[id].r*w/100,0);}
+
+/* ---------- Basket ---------- */
+function renderBasket(){
+  const p=PURPOSES[st.purpose], S=st.strat;
+  const pr=S?{level:S.level,capped:false}:profile(), items=S?S.items:p.baskets[pr.level], L=S?{label:S.risk,n:LEVELS[S.level].n}:LEVELS[pr.level];
+  $("#retake").textContent=S?"Choose another strategy":"Retake questions";
+  st.items=items; st.level=pr.level;
+  const horizon=S?"":spanText(), due=S?"":dueText();
+  const ret=blended(items), yrs=S?0:dueYears(st.ans.h);
+  st.plan=(!S&&st.target)?{sip:sipNeeded(st.target,ret,yrs),lump:lumpNeeded(st.target,ret,yrs),yrs,ret}:null;
+  let h=`
+   <div class="hero">
+     <span class="pill" style="background:rgba(255,255,255,.2);color:#fff">${p.emo} ${p.name}</span>
+     <h2 style="margin-top:12px">${S?S.name:L.label+" basket"}</h2>
+     <p class="sub">${S?S.desc:`Matched to your risk profile and a goal due in ${horizon.toLowerCase()}.`}</p>
+     <p class="sub" style="margin-top:6px">${S?"📅 Suggested horizon: "+S.horizon:"🎯 Target "+fmt(st.target)+" · 📅 due "+due}</p>
+     <div class="meter">${[1,2,3].map(i=>`<i class="${i<=L.n?"on":""}"></i>`).join("")}</div>
+     <div class="sub" style="font-size:12px">Risk level: ${L.label}</div>
+   </div>`;
+  if(pr.capped) h+=`<div class="note">Your answers suggest you're comfortable with more risk, but because you need this money soon, we kept the basket on the safer side.</div>`;
+  if(st.plan) h+=`<div class="card"><b style="font-size:14px">What it takes to reach ${fmt(st.target)}</b>
+     <div class="split" style="margin-top:6px"><span>Monthly SIP</span><b>${fmt(st.plan.sip)}</b></div>
+     <div class="split"><span>Or one-time today</span><b>${fmt(st.plan.lump)}</b></div>
+     <div class="why">Assumes the basket's blended ~${st.plan.ret.toFixed(1)}% a year for ${st.plan.yrs} years. Illustrative.</div>
+     <button class="link" id="calcFromBasket">🧮 Try other numbers in the calculator</button></div>`;
+  else h+=`<button class="link" id="calcFromBasket">🧮 Estimate growth with a calculator</button>`;
+  h+=`<div class="stats">
+      <div class="stat"><b>~${blended(items).toFixed(1)}%</b><span>Blended 3Y return*</span></div>
+      <div class="stat"><b>${items.length}</b><span>Funds</span></div></div>
+    <h2 style="font-size:18px;margin-top:20px">Funds in your basket</h2>`;
+  items.forEach(({id,w})=>{
+    const f=FUNDS[id];
+    h+=`<div class="fund"><div class="row"><div><b>${f.n}</b><div class="cat">${f.c}</div></div><div class="w">${w}%</div></div>
+      <div class="bar"><i style="width:${w}%"></i></div>
+      <div class="meta"><span>3Y return <b>${f.r}%</b></span><span>Expense <b>${f.e}</b></span><span>Risk <b>${f.risk}</b></span></div>
+      <div class="why">${f.why}</div></div>`;
+  });
+  h+=`<p class="tiny">*Illustrative sample figures for this prototype. Past performance doesn't guarantee future returns. Mutual fund investments are subject to market risks.</p>`;
+  $("#basketBody").innerHTML=h;
+  $("#calcFromBasket").onclick=()=>openCalc("basket");
+}
+
+/* ---------- Invest ---------- */
+function initAmt(){
+  const pl=st.plan;
+  $("#amt").value=pl?(st.mode==="sip"?Math.max(500,Math.ceil(pl.sip/100)*100):Math.max(500,Math.ceil(pl.lump/1000)*1000)):(st.mode==="sip"?5000:25000);
+}
+function renderInvest(){
+  const p=PURPOSES[st.purpose];
+  $("#invTitle").textContent=`${p.emo} Invest in your ${p.name.toLowerCase()} basket`;
+  const chips=st.mode==="sip"?[1000,5000,10000,25000]:[10000,25000,50000,100000];
+  $("#invHint").textContent=st.plan?`Suggested ${st.mode==="sip"?"SIP":"amount"} to reach ${fmt(st.target)} by ${dueText().replace("by ","")}. You can change it.`:"";
+  $("#chips").innerHTML=chips.map(c=>`<button data-v="${c}">${fmt(c)}</button>`).join("");
+  $("#chips").querySelectorAll("button").forEach(b=>b.onclick=()=>{$("#amt").value=b.dataset.v;renderSplit();});
+  renderSplit();
+}
+function amount(){return Math.max(0,parseInt(($("#amt").value||"").replace(/\D/g,""))||0);}
+function renderSplit(){
+  const a=amount();
+  $("#splitList").innerHTML=st.items.map(({id,w})=>`<div class="split"><span>${FUNDS[id].n}</span><b>${fmt(a*w/100)}</b></div>`).join("");
+  $("#confirm").disabled=a<500;
+  $("#confirm").textContent=a<500?"Minimum ₹500":`Confirm & pay ${fmt(a)}${st.mode==="sip"?" / month":""}`;
+}
+$("#amt").oninput=renderSplit;
+function setMode(m){st.mode=m;initAmt();$("#segSip").classList.toggle("on",m==="sip");$("#segLump").classList.toggle("on",m==="lump");
+  renderInvest();}
+$("#segSip").onclick=()=>setMode("sip"); $("#segLump").onclick=()=>setMode("lump");
+$("#confirm").onclick=()=>{
+  const p=PURPOSES[st.purpose],a=amount();
+  const note=st.strat?"":(" Target "+fmt(st.target)+" "+dueText()+".");
+  $("#doneText").textContent=st.mode==="sip"
+    ?`Your ${fmt(a)} monthly SIP into the ${p.name.toLowerCase()} basket starts next month, split across ${st.items.length} funds.${note}`
+    :`${fmt(a)} will be invested in your ${p.name.toLowerCase()} basket, split across ${st.items.length} funds.${note}`;
+  show("done");
+};
+$("#again").onclick=()=>{st.purpose=null;$("#purposeNext").disabled=true;grid.querySelectorAll(".purpose").forEach(x=>x.classList.remove("sel"));st.strat=null;show("welcome");};
+</script>
+</body>
+</html>
